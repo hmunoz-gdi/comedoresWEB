@@ -29,7 +29,9 @@ static class ServiceRulesChecks {
    check((await Add("CEN")).Ok,"Primera cena permitida además de desayuno y comida");
    var second=Guid.NewGuid();var warning=await Add("CEN",room:2,request:second);check(warning.NeedsConfirmation&&warning.SegmentCount==1,"Segunda cena advierte una cena previa en otro comedor");
    check((await Add("CEN",room:2,count:1,confirmed:"CEN",request:second)).Ok,"Segunda cena confirmada permitida");
-   check(!(await Add("CEN",count:2,confirmed:"CEN")).Ok,"Tercera cena bloqueada aun con confirmación");
+   var exceeded=await Add("CEN",count:2,confirmed:"CEN");
+   check(!exceeded.Ok,"Tercera cena bloqueada aun con confirmación");
+   check(exceeded.LimitReached&&!exceeded.NeedsConfirmation,"Máximo individual produce aviso sin posibilidad de continuar");
    check((await Add("CEN",room:2,request:second)).Ok,"Reenvío de segunda cena no duplica aun con cupo agotado");
    check(!(await Add("CEN",room:2,date:day,request:second)).Ok,"No reutilizar solicitud guardada para otra fecha");
    await using(var db=Open()){
@@ -63,7 +65,9 @@ static class ServiceRulesChecks {
    var nextWarning=await Group(next);check(nextWarning.NeedsConfirmation,"Compañero puede recibir su segunda cena en otra entrega con aviso");
    check((await Group(next with{ConfirmedType="CEN",ConfirmedCounts=new(){{"40003",1}}})).Ok,"Segunda entrega de un compañero respeta el límite de dos cenas");
    var invalidGroup=new PickupInput(Guid.NewGuid(),"40002",["40003","40005"],"CEN",1,OwnQuantity:0,ServiceDate:past);
-   check(!(await Group(invalidGroup)).Ok,"Grupo se rechaza íntegro si un empleado agotó cenas");
+   var exceededGroup=await Group(invalidGroup);
+   check(!exceededGroup.Ok,"Grupo se rechaza íntegro si un empleado agotó cenas");
+   check(exceededGroup.LimitReached&&!exceededGroup.NeedsConfirmation,"Máximo de grupo produce aviso sin confirmación para excederlo");
    await using(var db=Open())check(!await db.Consumptions.AnyAsync(c=>c.EmployeeId==5),"Rechazo de grupo no guarda parcialmente al compañero válido");
    // Queda una cena: dos solicitudes individuales y una entrega compiten por el mismo cupo.
    var concurrentGroup=new PickupInput(Guid.NewGuid(),"40002",["40004"],"CEN",2,ConfirmedType:"CEN",ConfirmedCounts:new(){{"40004",1}},OwnQuantity:0,ServiceDate:past);

@@ -38,6 +38,15 @@
         if (!response.ok) throw new Error('No se pudo completar la solicitud. Revisa la conexión y vuelve a intentar.');
         return response.json();
     }
+    function warnLimit(text) {
+        const dialog=el('limit-dialog');
+        el('limit-message').textContent=text;message.hidden=true;
+        ready=false;button.disabled=true;
+        return new Promise(resolve=>{
+            dialog.addEventListener('close',()=>{number.select();resolve();},{once:true});
+            dialog.showModal();el('limit-accept').focus();
+        });
+    }
     function warnOutsideHours(text) {
         const dialog = el('hours-dialog');
         el('hours-message').textContent = text;
@@ -129,7 +138,8 @@
                 notify('Registrando servicio confirmado…');
                 data = await send();
             }
-            if (data.outsideHours) { await warnOutsideHours(data.message); number.select(); }
+            if (data.limitReached) { await warnLimit(data.message); }
+            else if (data.outsideHours) { await warnOutsideHours(data.message); number.select(); }
             else notify(data.message);
             if (data.ok) {
                 document.dispatchEvent(new Event("sicom:service-saved"));
@@ -183,7 +193,9 @@
     document.addEventListener('keyup', event => { if (event.key === 'Enter') enterHeld = false; });
     window.addEventListener('blur', () => { enterHeld = false; });
     focus();
-    if (el('not-found-dialog').dataset.show === 'true') {
+    if (el('limit-dialog').dataset.show === 'true') {
+        setBusy(true);warnLimit(el('limit-message').textContent).then(()=>{setBusy(false);focus();});
+    } else if (el('not-found-dialog').dataset.show === 'true') {
         setBusy(true);
         warnNotFound().then(() => { setBusy(false); focus(); number.select(); });
     } else if (el('inactive-dialog').dataset.show === 'true') {

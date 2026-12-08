@@ -68,6 +68,11 @@
  <p id="hours-message">Fuera del horario de servicio de este comedor.</p>
  <form method="dialog" class="dialog-actions"><button id="hours-accept" autofocus>Entendido</button></form>
 </dialog>
+<dialog id="limit-dialog" class="registration-dialog service-limit-dialog" data-show="@(Model.LimitNotice?"true":"false")" aria-labelledby="limit-title" aria-describedby="limit-message" role="alertdialog">
+ <h2 id="limit-title">Máximo de servicios alcanzado</h2>
+ <p id="limit-message">@Model.Message</p>
+ <form method="dialog" class="dialog-actions"><button id="limit-accept" autofocus>Aceptar</button></form>
+</dialog>
 <dialog id="repeat-dialog" class="registration-dialog" aria-labelledby="repeat-title" aria-describedby="repeat-message">
  <h2 id="repeat-title">Servicio repetido en este horario</h2>
  <p id="repeat-message"></p>

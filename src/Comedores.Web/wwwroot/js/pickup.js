@@ -15,7 +15,9 @@
  function render(){
   const rows=[...($('include-own').checked&&collector?[{...collector,own:true}]:[]),...members];
   $('pickup-count').textContent=rows.length+Math.max(0,ownQuantity()-1);
-  $('own-quantity-field').hidden=!collector||serviceType!=='CEN'||!$('include-own').checked;
+  $('own-quantity-field').hidden=!collector||!$('include-own').checked;
+  $('own-quantity').querySelector('option[value="2"]').disabled=serviceType!=='CEN';
+  $('own-quantity-help').textContent=serviceType==='CEN'?'Elige una o dos cenas propias; una por compañero en esta entrega. Se valida el cupo diario disponible.':'En desayuno y comida sólo se permite un servicio propio. La opción de dos se habilita en cena.';
   $('pickup-list').replaceChildren(...rows.map(person=>{
    const li=document.createElement('li'),span=document.createElement('span');span.textContent=person.number+' · '+person.name+(person.own?' · Propio del responsable × '+ownQuantity():' · Encargo');li.append(span);
    if(!person.own){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Quitar';b.disabled=busy||uncertain;b.onclick=()=>{members=members.filter(m=>m.number!==person.number);render();};li.append(b);}return li;
@@ -46,9 +48,10 @@
   catch(error){await lookupError(error);}finally{busy=false;render();$('member-number').focus();$('member-number').select();}
  };
  $('include-own').onchange=render;$('own-quantity').onchange=render;
- async function dialog(title,text,warnings,confirm,inactive=false){
+ async function dialog(title,text,warnings,confirm,inactive=false,limit=false){
   $('pickup-dialog').classList.toggle('employee-inactive-dialog',inactive);
-  $('pickup-dialog').setAttribute('role',inactive?'alertdialog':'dialog');
+  $('pickup-dialog').classList.toggle('service-limit-dialog',limit);
+  $('pickup-dialog').setAttribute('role',inactive||limit?'alertdialog':'dialog');
   $('pickup-inactive-symbol').hidden=!inactive;$('pickup-inactive-kicker').hidden=!inactive;
   $('pickup-dialog-title').textContent=title;$('pickup-dialog-message').textContent=text;
   $('pickup-warnings').replaceChildren(...(warnings||[]).map(w=>{const p=document.createElement('p');p.textContent=w.number+' · '+w.name+': '+w.count+' servicio(s) previos.';return p;}));
@@ -91,7 +94,7 @@
     if(!await dialog('Servicios repetidos',data.message,data.warnings,true)){status('Registro cancelado: no se guardó ningún servicio del grupo.');return;}
     payload.confirmedType=data.serviceType;payload.confirmedCounts=Object.fromEntries(data.warnings.map(w=>[w.number,w.count]));data=await send();uncertain=false;
    }
-   if(data.ok){document.dispatchEvent(new Event("sicom:service-saved"));uncertain=false;request=data.nextRequestId;await dialog('Servicio aplicado',data.message,null,false);clear();}else status(data.message);
+   if(data.ok){document.dispatchEvent(new Event("sicom:service-saved"));uncertain=false;request=data.nextRequestId;await dialog('Servicio aplicado',data.message,null,false);clear();}else if(data.limitReached){status('');await dialog('Máximo de servicios alcanzado',data.message,null,false,false,true);}else status(data.message);
   }catch(error){uncertain=true;status(error.message+' Conservamos el grupo. Reintenta esta misma solicitud para confirmar el resultado sin duplicar servicios.');}
   finally{if(!uncertain)pendingPayload=null;busy=false;render();if(!collector)$('collector-number').focus();}
  };

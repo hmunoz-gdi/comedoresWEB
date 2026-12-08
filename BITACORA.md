@@ -1,5 +1,14 @@
 # Bitácora de SICOM Web
 
+## 1.1.1 — verificada en desarrollo (8 de diciembre de 2026)
+
+- **Solicitud:** mostrar una ventana de advertencia al alcanzar el máximo, con un único botón Aceptar; mantener el bloqueo. Mostrar la cantidad propia del responsable de forma visible, permitiendo dos solamente en cena.
+- **Estado conocido de 1.1 local:** el usuario confirmó copia selectiva con seis ajustes preservados, compilación correcta y respaldo de la base local creado/listado. Se proporcionó el arranque local; no se recibió evidencia de despliegue en producción de 1.1.
+- **Resultado:** ventana con Aceptar al exceder el máximo, sin permitir continuar; cantidad propia visible y opción doble sólo en cena.
+- **Verificación:** compilación sin errores ni advertencias, 187 comprobaciones .NET y prueba integral de navegador tanto en el código común como en la copia fusionada con ajustes locales; parche sobre copias normales y con ajustes revisados, con preservación, idempotencia, bloqueo de conflictos y rollback.
+- **Referencia:** etiqueta `v1.1.1`; [guía de la corrección](docs/VERSION-1.1.1-AVISOS.md).
+- **Estado de esta corrección:** pendiente de aplicar y compilar en Windows; no instalada en producción.
+
 ## Apoyo a la integración local de 1.1 — 8 de diciembre de 2026
 
 - El usuario descargó y extrajo el ZIP `v1.1.0` en una carpeta separada y confirmó el respaldo previo del código local.

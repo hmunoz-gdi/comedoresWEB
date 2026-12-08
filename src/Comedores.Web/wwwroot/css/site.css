@@ -187,3 +187,7 @@ input[inputmode="numeric"][maxlength="5"]{text-align:center;font-variant-numeric
 .feedback-metrics article[data-status] span,.feedback-metrics article[data-status] strong,.feedback-metrics article[data-status] small{color:var(--status-ink)}
 
 .feedback-employee{display:flex;align-items:center;gap:12px;min-width:0}.feedback-employee[hidden]{display:none}.feedback-employee>span,.feedback-employee>strong{overflow-wrap:anywhere}.feedback-avatar{width:48px;height:56px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #cad9df;border-radius:8px;background:#edf3f6;overflow:hidden}.feedback-avatar img{width:100%;height:100%;object-fit:contain}.feedback-avatar span{font-size:10px;color:#526675;text-align:center}.feedback-avatar [hidden]{display:none}.feedback-capture .feedback-employee{padding:10px;background:#f3f7fa;border-radius:8px}
+
+/* Aviso de limite: informativo, sin permitir exceder los cupos. */
+.service-limit-dialog{border-top:7px solid #c38b12;background:#fffaf0}.service-limit-dialog h2{color:#80550d}.service-limit-dialog button{background:#80550d}
+.pickup-page #pickup-dialog.service-limit-dialog h2{color:#80550d}.pickup-page #pickup-dialog.service-limit-dialog{border-top-color:#c38b12;background:#fffaf0}

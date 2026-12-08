@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Comedores.Web;
 public record PickupInput(Guid RequestId,string CollectorNumber,List<string> Numbers,string? ServiceType=null,int? RoomId=null,string? ConfirmedType=null,Dictionary<string,int>? ConfirmedCounts=null,int OwnQuantity=1,DateOnly? ServiceDate=null);
 public record PickupWarning(string Number,string Name,int Count);
-public record PickupResult(bool Ok,string Message,bool NeedsConfirmation=false,string? ServiceType=null,List<PickupWarning>? Warnings=null);
+public record PickupResult(bool Ok,string Message,bool NeedsConfirmation=false,string? ServiceType=null,List<PickupWarning>? Warnings=null,bool LimitReached=false);
 public class PickupService(AppDb db,MealService meals) {
  public async Task<PickupResult> RegisterAsync(ClaimsPrincipal user,string ip,PickupInput input) {
   if(!AccessProfiles.Services(user))return new(false,"Tu perfil no permite registrar servicios.");
@@ -47,7 +47,7 @@ public class PickupService(AppDb db,MealService meals) {
   var counts=await db.Consumptions.Where(c=>ids.Contains(c.EmployeeId)&&c.ServiceDate==date&&c.Type==type).GroupBy(c=>c.EmployeeId).Select(g=>new{Id=g.Key,Count=g.Count()}).ToDictionaryAsync(x=>x.Id,x=>x.Count);
   var totals=await db.Consumptions.Where(c=>ids.Contains(c.EmployeeId)&&c.ServiceDate==date).GroupBy(c=>c.EmployeeId).Select(g=>new{Id=g.Key,Count=g.Count()}).ToDictionaryAsync(x=>x.Id,x=>x.Count);
   int Quantity(Employee e)=>e.Number==input.CollectorNumber?input.OwnQuantity:1;
-  foreach(var person in selected){var error=MealLimits.Error(type!,counts.GetValueOrDefault(person.Id),totals.GetValueOrDefault(person.Id),Quantity(person));if(error!=null)return new(false,$"Empleado {person.Number}: {error} No se guardó ningún servicio del grupo.");}
+  foreach(var person in selected){var error=MealLimits.Error(type!,counts.GetValueOrDefault(person.Id),totals.GetValueOrDefault(person.Id),Quantity(person));if(error!=null)return new(false,$"Empleado {person.Number}: {error} No se guardó ningún servicio del grupo.",LimitReached:true);}
   var warnings=selected.Where(e=>counts.GetValueOrDefault(e.Id)>0).Select(e=>new PickupWarning(e.Number,e.Name,counts[e.Id])).ToList();
   if(warnings.Any(w=>input.ConfirmedType!=type||input.ConfirmedCounts==null||!input.ConfirmedCounts.TryGetValue(w.Number,out var accepted)||accepted!=w.Count))return new(false,"Hay servicios previos en este segmento. Revisa antes de continuar.",true,type,warnings);
   var sequences=await db.Consumptions.IgnoreQueryFilters().Where(c=>ids.Contains(c.EmployeeId)&&c.ServiceDate==date).GroupBy(c=>c.EmployeeId).Select(g=>new{Id=g.Key,Last=g.Max(c=>c.DailySequence)}).ToDictionaryAsync(x=>x.Id,x=>x.Last);

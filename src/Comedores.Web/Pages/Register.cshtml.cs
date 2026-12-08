@@ -14,6 +14,7 @@ public class RegisterModel(AppDb db,MealService meals,EmployeePhotos photos):Pag
  public bool IsCoordinator=>User.IsInRole(AccessProfiles.Coordinator);
  public List<DiningRoom> CoordinatorRooms {get;set;}=[];
  [TempData] public string? Message {get;set;}
+ [TempData] public bool LimitNotice{get;set;}
  public Employee? Employee {get;set;}
  public string? Room {get;set;}
  public int TodayCount {get;set;}
@@ -81,7 +82,7 @@ public class RegisterModel(AppDb db,MealService meals,EmployeePhotos photos):Pag
   var employee=await db.Employees.SingleOrDefaultAsync(x=>x.Number==Number);
   var date=meals.ResolveServiceDate(IsCoordinator,ServiceDate).Date;
   var count=employee==null?0:await db.Consumptions.CountAsync(x=>x.EmployeeId==employee.Id && x.ServiceDate==date);
-  return new JsonResult(new {ok=result.Ok,message=result.Message,needsConfirmation=result.NeedsConfirmation,segmentCount=result.SegmentCount,serviceType=result.ServiceType,outsideHours=result.OutsideHours,todayCount=count});
+  return new JsonResult(new {ok=result.Ok,message=result.Message,needsConfirmation=result.NeedsConfirmation,segmentCount=result.SegmentCount,serviceType=result.ServiceType,outsideHours=result.OutsideHours,limitReached=result.LimitReached,todayCount=count});
  }
  public async Task<IActionResult> OnGetPhotoAsync(string number) {
   Response.Headers.CacheControl="no-store, private";
@@ -98,7 +99,8 @@ public class RegisterModel(AppDb db,MealService meals,EmployeePhotos photos):Pag
  public async Task<IActionResult> OnPostAsync() {
   if(!EmployeeNumber.IsValid(Number)) {Message=EmployeeNumber.ValidationMessage;return RedirectToPage();}
   if(!ModelState.IsValid) {Message="Solicitud inválida.";return RedirectToPage(new {Number,ServiceDate,CoordinatorRoomId,SelectedServiceType});}
-  Message=(await meals.RegisterForUser(User,Number,meals.ResolveIp(HttpContext.Connection.RemoteIpAddress),RequestId,ConfirmedSegmentCount,ConfirmedServiceType,SelectedServiceType,CoordinatorRoomId,ServiceDate)).Message;
+  var result=await meals.RegisterForUser(User,Number,meals.ResolveIp(HttpContext.Connection.RemoteIpAddress),RequestId,ConfirmedSegmentCount,ConfirmedServiceType,SelectedServiceType,CoordinatorRoomId,ServiceDate);
+  Message=result.Message;LimitNotice=result.LimitReached;
   return RedirectToPage(new {Number,ServiceDate,CoordinatorRoomId,SelectedServiceType});
  }
 }

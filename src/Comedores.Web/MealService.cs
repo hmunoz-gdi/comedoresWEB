@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Security.Claims;
 namespace Comedores.Web;
-public record MealRegistrationResult(string Message,bool Ok=false,bool NeedsConfirmation=false,int SegmentCount=0,string? ServiceType=null,bool OutsideHours=false);
+public record MealRegistrationResult(string Message,bool Ok=false,bool NeedsConfirmation=false,int SegmentCount=0,string? ServiceType=null,bool OutsideHours=false,bool LimitReached=false);
 public class MealService(AppDb db, IConfiguration config, IWebHostEnvironment environment) {
  public static readonly TimeZoneInfo Zone=TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
  public bool IsSimulated => environment.IsDevelopment() && DateTimeOffset.TryParse(config["Demo:Now"],out _);
@@ -70,7 +70,7 @@ public class MealService(AppDb db, IConfiguration config, IWebHostEnvironment en
   var segmentCount=await db.Consumptions.CountAsync(x=>x.EmployeeId==employee.Id && x.ServiceDate==date && x.Type==period.Window.Type);
   var dailyCount=await db.Consumptions.CountAsync(x=>x.EmployeeId==employee.Id&&x.ServiceDate==date);
   var limit=MealLimits.Error(period.Window.Type,segmentCount,dailyCount);
-  if(limit!=null)return new(limit);
+  if(limit!=null)return new(limit,LimitReached:true);
   if(segmentCount>0 && (confirmedSegmentCount!=segmentCount || confirmedServiceType!=period.Window.Type))
    return new($"El empleado {employee.Number} ya tiene {segmentCount} {(segmentCount==1?"servicio":"servicios")} de {MealTypes.Name(period.Window.Type).ToUpperInvariant()} en la fecha {date:dd/MM/yyyy}, sumando todos los comedores. ¿Deseas registrar otro?",NeedsConfirmation:true,SegmentCount:segmentCount,ServiceType:period.Window.Type);
   var sequence=(await db.Consumptions.IgnoreQueryFilters().Where(x=>x.EmployeeId==employee.Id && x.ServiceDate==date).MaxAsync(x=>(int?)x.DailySequence)??0)+1;

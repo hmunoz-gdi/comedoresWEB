@@ -20,6 +20,6 @@ public class PickupModel(AppDb db,MealService meals,PickupService pickups):PageM
  public async Task<IActionResult> OnPostSaveAsync([FromBody] PickupInput? input){
   if(input==null||!ModelState.IsValid)return BadRequest();
   var result=await pickups.RegisterAsync(User,meals.ResolveIp(HttpContext.Connection.RemoteIpAddress),input);
-  return new JsonResult(new{result.Ok,result.Message,result.NeedsConfirmation,result.ServiceType,result.Warnings,NextRequestId=result.Ok?Guid.NewGuid():(Guid?)null});
+  return new JsonResult(new{result.Ok,result.Message,result.NeedsConfirmation,result.LimitReached,result.ServiceType,result.Warnings,NextRequestId=result.Ok?Guid.NewGuid():(Guid?)null});
  }
 }

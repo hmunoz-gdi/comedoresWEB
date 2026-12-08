@@ -1,5 +1,12 @@
 # Bitácora de SICOM Web
 
+## Apoyo a la integración local de 1.1 — 8 de diciembre de 2026
+
+- El usuario descargó y extrajo el ZIP `v1.1.0` en una carpeta separada y confirmó el respaldo previo del código local.
+- Se añade [un script de copia selectiva](docs/INTEGRAR-1.1-WINDOWS.md) para conservar los ajustes locales de `Program.cs`, proyecto, arranque y configuración privada. Detecta conflictos antes de copiar, crea respaldo adicional y revierte el intento ante fallo.
+- Pruebas realizadas sobre copias temporales, sin bases reales: revisión sin cambios, BOM/CRLF, preservación de ajustes, reejecución, conflicto y rollback.
+- Este apoyo no altera la etiqueta `v1.1.0`. La ejecución y compilación en Windows del usuario siguen pendientes; producción no se modifica.
+
 ## 1.1.0 — verificada en desarrollo (8 de diciembre de 2026)
 
 - **Solicitud:** máximo de cuatro servicios diarios por empleado entre todos los comedores: un desayuno, una comida y hasta dos cenas. Cambiar «recoge/recogida» por «responsable de entrega/entrega». En un grupo de cena el responsable puede incluir dos propias; cada compañero recibe una por entrega (respuesta confirmada por el usuario).

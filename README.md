@@ -1,5 +1,7 @@
 # Sistema Integral de Comedores
 
+**SICOM Web 1.0** · Versión técnica `1.0.0`. [Bitácora de cambios](BITACORA.md) · [Control de versiones y forma de trabajo](docs/CONTROL-DE-VERSIONES.md). El estado de despliegue se registra por separado en la bitácora.
+
 Primer incremento de una aplicación nueva en ASP.NET Core 10, Razor Pages, C#, Entity Framework Core y PostgreSQL. Las capturas y el VB6 se usan como referencia funcional. No se importaron empleados ni credenciales de los archivos enviados.
 
 ## Funcionalidad disponible

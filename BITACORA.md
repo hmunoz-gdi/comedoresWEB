@@ -1,0 +1,48 @@
+# Bitácora de SICOM Web
+
+## Próximos cambios — pendientes de definir
+
+No hay nuevos cambios funcionales solicitados con detalle. Se registrarán aquí antes de implementarlos y se asignará la siguiente versión según su alcance.
+
+## 1.0 — referencia inicial del control de versiones
+
+- **Registro:** 8 de diciembre de 2026, fecha de Ciudad de México.
+- **Versión técnica:** 1.0.0.
+- **Solicitud:** conservar una referencia de la aplicación web y llevar bitácoras de los cambios siguientes; continuar la colaboración desde el chat y usar Codex en VSCodium cuando sea necesario para integrar, probar o preparar publicaciones en el equipo local.
+- **Código funcional de partida:** `16dcad5fe38d44d23ccd6e9e519a116e5632778d`.
+- **Cambio de esta entrega:** versión explícita en el proyecto, versión visible en el pie de página y documentación del procedimiento de cambios. El pie deja de identificar como «Entorno de desarrollo» todas las instalaciones; el número identifica código y no confirma el ambiente ni un despliegue.
+- **Datos y configuración:** sin cambios de esquema, sin SQL sobre bases reales y sin cambios en conexiones, cuentas, fotografías o configuración privada.
+- **Pruebas de esta entrega:** compilación .NET 10 completada con 0 errores y 0 advertencias; metadatos generados verificados como 1.0.0 / ensamblado 1.0.0.0; revisión de diferencias sin errores de formato. No se ejecutó la aplicación contra bases reales.
+- **Referencia de código:** etiqueta `v1.0.0` para esta entrega.
+- **Despliegue de esta entrega:** pendiente de integración local; no instalada en producción por este registro.
+
+### Funcionalidad incluida en la referencia 1.0
+
+- Acceso por perfiles: Operador, Catálogo, Coordinador y Administrador.
+- Consulta de empleado, nombre y fotografías; administración del catálogo.
+- Registro de servicios con comedor, horarios, servicios adicionales y confirmación de repeticiones.
+- Recogidas en grupo y reportes operativos.
+- Historial de movimientos y administración de usuarios.
+- Quejas, sugerencias y reconocimientos desde la sesión del operador; tema y mensaje de 10 a 500 caracteres.
+- Nombre y foto pequeña en la consulta del comensal, grid y detalle del comentario.
+- Tablero, filtros, gráficas, CSV y atención por folio para Coordinación y Administración.
+- Estados de comentarios con colores: Pendiente (ámbar), En atención (azul) y Resuelto (verde).
+
+### Antecedentes de producción — referencias de la conversación
+
+El 25 de noviembre se verificó el arranque del módulo en producción, con tablas nuevas y datos existentes conservados. Después se preparó localmente una publicación para corregir las imágenes del inicio. Su instalación fue guiada en el chat, pero no se recibió la comprobación final del arranque de ese paquete. No se ha inspeccionado el servidor el 8 de diciembre. La etiqueta de código 1.0 no certifica el contenido exacto instalado ni reemplaza el manifiesto del servidor.
+
+Los cambios específicos de la publicación local (por ejemplo, ForwardedHeaders y la preparación de imágenes) deben preservarse y compararse al preparar nuevas publicaciones. Los videos y correos de presentación son material separado; no cambian la versión de la aplicación.
+
+## Formato para cada entrega siguiente
+
+- Versión y fecha.
+- Solicitud y resultado esperado para el usuario.
+- Cambios realizados y archivos o módulos afectados.
+- Impacto en datos y configuración, si existe.
+- Pruebas realizadas y resultado; pendientes o limitaciones.
+- Commit y etiqueta de referencia.
+- Estado en desarrollo, equipo local y producción, con fecha y evidencia de cada despliegue.
+- Respaldo y procedimiento de reversión cuando corresponda, sin registrar secretos ni datos personales.
+
+No marcar una entrega como instalada en producción sólo porque compila, tiene commit o se generó un paquete.

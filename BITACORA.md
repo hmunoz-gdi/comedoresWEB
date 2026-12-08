@@ -7,6 +7,14 @@
 - Pruebas realizadas sobre copias temporales, sin bases reales: revisión sin cambios, BOM/CRLF, preservación de ajustes, reejecución, conflicto y rollback.
 - Este apoyo no altera la etiqueta `v1.1.0`. La ejecución y compilación en Windows del usuario siguen pendientes; producción no se modifica.
 
+## Integración revisada de ajustes locales — 8 de diciembre de 2026
+
+- La primera ejecución del integrador en Windows se detuvo antes de copiar al detectar seis archivos distintos de las referencias conocidas. El usuario compartió únicamente esos archivos para comparar.
+- Se conserva el conteo agrupado local, el orden de estilos, la carga desactivada del script global de selección de texto y los ajustes del contador, combinándolos con límites, cantidades, fechas y exportaciones de 1.1.
+- El integrador incluye variantes revisadas para huellas concretas; no fuerza cambios desconocidos ni modifica `MealTypes.cs`, arranque o configuración privada. El ZIP y la etiqueta `v1.1.0` siguen intactos.
+- Verificación: copias temporales con los seis archivos recibidos, preservación, revisión sin escritura, reejecución y bloqueo de nuevas ediciones. La aplicación fusionada compiló y pasó 185 comprobaciones .NET y la prueba integral en navegador (cuatro tamaños, perfiles, límites, fechas, cantidades y exportaciones). Un fallo simulado después de fusionar revierte exactamente los originales recibidos.
+- Estado real: nueva ejecución en Windows y compilación local pendientes; no se modificó producción.
+
 ## 1.1.0 — verificada en desarrollo (8 de diciembre de 2026)
 
 - **Solicitud:** máximo de cuatro servicios diarios por empleado entre todos los comedores: un desayuno, una comida y hasta dos cenas. Cambiar «recoge/recogida» por «responsable de entrega/entrega». En un grupo de cena el responsable puede incluir dos propias; cada compañero recibe una por entrega (respuesta confirmada por el usuario).

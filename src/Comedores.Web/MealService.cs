@@ -31,18 +31,24 @@ public class MealService(AppDb db, IConfiguration config, IWebHostEnvironment en
   if(!MealTypes.IsKnown(matches[0].Type))return (null,"El horario contiene un tipo de servicio desconocido; avise a Sistemas.",false);
   return (matches[0],null,false);
  }
+ public (DateOnly Date,string? Error) ResolveServiceDate(bool coordinator,DateOnly? selectedDate){
+  var today=DateOnly.FromDateTime(Local(Now));
+  if(selectedDate.HasValue&&!coordinator)return(today,"Sólo Coordinación puede seleccionar la fecha del servicio.");
+  if(selectedDate.HasValue&&(selectedDate.Value.Year<2000||selectedDate.Value>today))return(today,"Selecciona hoy o una fecha pasada válida para el servicio.");
+  return(selectedDate??today,null);
+ }
  public async Task<string> Register(string number,string ip,string user,Guid request) => (await RegisterDetailed(number,ip,user,request)).Message;
  public Task<MealRegistrationResult> RegisterDetailed(string number,string ip,string user,Guid request,int? confirmedSegmentCount=null,string? confirmedServiceType=null)=>RegisterCore(number,ip,user,request,confirmedSegmentCount,confirmedServiceType,false,null,null);
- public Task<MealRegistrationResult> RegisterForUser(ClaimsPrincipal user,string number,string ip,Guid request,int? count,string? confirmedType,string? selectedType,int? roomId) {
+ public Task<MealRegistrationResult> RegisterForUser(ClaimsPrincipal user,string number,string ip,Guid request,int? count,string? confirmedType,string? selectedType,int? roomId,DateOnly? serviceDate=null) {
   if(!AccessProfiles.Services(user))return Task.FromResult(new MealRegistrationResult("El perfil no permite registrar servicios."));
   return RegisterAsPrincipal();
   async Task<MealRegistrationResult> RegisterAsPrincipal(){
    var denied=await OperatorAccessErrorAsync(user,ip);
    if(denied!=null)return new(denied);
-   return await RegisterCore(number,ip,user.Identity?.Name??"",request,count,confirmedType,user.IsInRole(AccessProfiles.Coordinator),selectedType,roomId);
+   return await RegisterCore(number,ip,user.Identity?.Name??"",request,count,confirmedType,user.IsInRole(AccessProfiles.Coordinator),selectedType,roomId,serviceDate);
   }
  }
- private async Task<MealRegistrationResult> RegisterCore(string number,string ip,string user,Guid request,int? confirmedSegmentCount,string? confirmedServiceType,bool coordinator,string? selectedType,int? roomId) {
+ private async Task<MealRegistrationResult> RegisterCore(string number,string ip,string user,Guid request,int? confirmedSegmentCount,string? confirmedServiceType,bool coordinator,string? selectedType,int? roomId,DateOnly? serviceDate=null) {
   if(!EmployeeNumber.IsValid(number)) return new(EmployeeNumber.ValidationMessage);
   if(request==Guid.Empty) return new("Solicitud inválida; vuelve a consultar al empleado.");
   var employee=await db.Employees.SingleOrDefaultAsync(x=>x.Number==number);
@@ -51,21 +57,25 @@ public class MealService(AppDb db, IConfiguration config, IWebHostEnvironment en
   var terminal=coordinator && roomId!=null && await db.DiningRooms.AnyAsync(r=>r.Id==roomId)?new Terminal {DiningRoomId=roomId.Value}:coordinator?null:await Terminal(ip);
   if(coordinator && !MealTypes.IsKnown(selectedType??""))return new("Selecciona DYN, COM o CEN.");
   if(terminal is null) return new(coordinator?"Selecciona un comedor válido.":"Equipo sin comedor autorizado.");
-  var now=Now; var local=Local(now); var date=DateOnly.FromDateTime(local);
+  var now=Now; var local=Local(now); var (date,dateError)=ResolveServiceDate(coordinator,serviceDate);
+  if(dateError!=null)return new(dateError);
   await using var tx=await db.Database.BeginTransactionAsync();
   // Serializa registros simultáneos del mismo empleado, incluso desde otros comedores.
   await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({(long)employee.Id})");
   var existing=await db.Consumptions.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(x=>x.RequestId==request);
   if(existing?.IsCancelled==true)return new("Esta solicitud corresponde a un servicio eliminado. Consulta nuevamente para generar otro registro.");
-  if(existing!=null) return existing.EmployeeId==employee.Id?new("Esta solicitud ya fue registrada; no se duplicó el consumo.",Ok:true):new("La solicitud pertenece a otro empleado; vuelve a consultar.");
+  if(existing!=null) return existing.EmployeeId==employee.Id&&(!serviceDate.HasValue||existing.ServiceDate==date)&&(!coordinator||(existing.Type==selectedType&&existing.DiningRoomId==roomId))?new("Esta solicitud ya fue registrada; no se duplicó el consumo.",Ok:true):new("La solicitud pertenece a otro empleado; vuelve a consultar.");
   var period=coordinator?(Window:new MealWindow{Type=selectedType!},Error:(string?)null,OutsideHours:false):await PeriodAtAsync(terminal.DiningRoomId,now);
   if(period.Window==null) return new(period.Error!,OutsideHours:period.OutsideHours);
   var segmentCount=await db.Consumptions.CountAsync(x=>x.EmployeeId==employee.Id && x.ServiceDate==date && x.Type==period.Window.Type);
+  var dailyCount=await db.Consumptions.CountAsync(x=>x.EmployeeId==employee.Id&&x.ServiceDate==date);
+  var limit=MealLimits.Error(period.Window.Type,segmentCount,dailyCount);
+  if(limit!=null)return new(limit);
   if(segmentCount>0 && (confirmedSegmentCount!=segmentCount || confirmedServiceType!=period.Window.Type))
-   return new($"El empleado {employee.Number} ya tiene {segmentCount} {(segmentCount==1?"servicio":"servicios")} de {MealTypes.Name(period.Window.Type).ToUpperInvariant()} hoy, sumando todos los comedores. ¿Deseas registrar otro?",NeedsConfirmation:true,SegmentCount:segmentCount,ServiceType:period.Window.Type);
+   return new($"El empleado {employee.Number} ya tiene {segmentCount} {(segmentCount==1?"servicio":"servicios")} de {MealTypes.Name(period.Window.Type).ToUpperInvariant()} en la fecha {date:dd/MM/yyyy}, sumando todos los comedores. ¿Deseas registrar otro?",NeedsConfirmation:true,SegmentCount:segmentCount,ServiceType:period.Window.Type);
   var sequence=(await db.Consumptions.IgnoreQueryFilters().Where(x=>x.EmployeeId==employee.Id && x.ServiceDate==date).MaxAsync(x=>(int?)x.DailySequence)??0)+1;
   db.Consumptions.Add(new Consumption {RequestId=request,EmployeeId=employee.Id,DiningRoomId=terminal.DiningRoomId,OccurredAt=now,ServiceDate=date,Type=period.Window.Type,SpecialShift=employee.SpecialShift,EmployeeName=employee.Name,Position=employee.Position,Ip=ip,Operator=user,DailySequence=sequence});
   await db.SaveChangesAsync(); await tx.CommitAsync();
-  return new($"Servicio registrado. {MealTypes.Name(period.Window.Type)} · {local:dd/MM/yyyy HH:mm:ss} · Servicio {sequence} del día"+(sequence>1?" · adicional.":" · primero del día."),Ok:true);
+  return new($"Servicio registrado. {MealTypes.Name(period.Window.Type)} · {date:dd/MM/yyyy} · Capturado {local:dd/MM/yyyy HH:mm:ss} · Servicio {sequence} del día"+(sequence>1?" · adicional.":" · primero del día."),Ok:true);
  }
 }

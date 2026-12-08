@@ -1,6 +1,6 @@
 # Sistema Integral de Comedores
 
-**SICOM Web 1.0** · Versión técnica `1.0.0`. [Bitácora de cambios](BITACORA.md) · [Control de versiones y forma de trabajo](docs/CONTROL-DE-VERSIONES.md). El estado de despliegue se registra por separado en la bitácora.
+**SICOM Web 1.1** · Versión técnica `1.1.0` · Referencia anterior conservada en `v1.0.0`. [Bitácora de cambios](BITACORA.md) · [Control de versiones y forma de trabajo](docs/CONTROL-DE-VERSIONES.md). El estado de despliegue se registra por separado en la bitácora.
 
 Primer incremento de una aplicación nueva en ASP.NET Core 10, Razor Pages, C#, Entity Framework Core y PostgreSQL. Las capturas y el VB6 se usan como referencia funcional. No se importaron empleados ni credenciales de los archivos enviados.
 
@@ -49,12 +49,16 @@ python3 scripts/smoke.py
 
 Esta prueba sí agrega un consumo del empleado ficticio 40001 a la base de desarrollo. Comprueba login, autorización, consulta, registro, idempotencia y filtros. Al terminar, reiniciar sin `Demo__Now` para volver a la hora real. Las anulaciones Demo no funcionan fuera de Development.
 
+## Cambios de la versión 1.1
+
+[Guía de límites, entregas, fechas pasadas y Excel](docs/VERSION-1.1-SERVICIOS.md). Desarrollo verificado; integración local y producción pendientes.
+
 ## Reglas confirmadas
 
 - SUBESTACION y PLATAFORMA: desayuno 08:00–11:00, comida 14:00–18:00, cena 20:30–22:00.
 - CREI: desayuno 08:00–11:00, comida 14:00–18:00, cena 19:00–22:00. Se incluyen los extremos.
 - Corporativo: número menor de 40000; Operativo: 40000–48999; Mando: desde 49000.
-- El primer consumo del día es el primero; los siguientes son adicionales. Se permiten repetidos. Otra área determina calificación y cobro.
+- El primer consumo del día es el primero; los siguientes son adicionales. Máximo vigente por empleado y fecha, sumando todos los comedores: un desayuno, una comida y dos cenas. Sólo la segunda cena requiere confirmación. Otra área determina calificación y cobro.
 - IP conocidas: SUBESTACION 172.16.66.230; PLATAFORMA 172.16.60.54; CREI 172.16.70.68, 172.18.208.1 y 172.18.219.13. PRB, JONAS y ANTES_SUB quedan sin habilitar hasta confirmar su correspondencia.
 - No se confía en cabeceras X-Forwarded-For arbitrarias. En despliegue con proxy será necesario configurar proxies confiables y verificar que la IP del cliente se conserve.
 

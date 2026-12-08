@@ -1,5 +1,7 @@
 # Exportar el reporte a archivo plano o Excel
 
+> **Actualización 1.1 (08/12/2026):** los límites diarios, la captura retroactiva, la terminología de entregas y la exportación Excel se describen en [la guía vigente](VERSION-1.1-SERVICIOS.md). Las referencias de pruebas o confirmaciones ilimitadas de este documento corresponden a versiones anteriores.
+
 ## Actualizar
 
 Detén la aplicación con Ctrl+C, reemplaza `src` con la versión nueva, inicia con tu comando habitual y recarga con Ctrl+F5. No se necesita vaciar la base ni cambiar las tablas.

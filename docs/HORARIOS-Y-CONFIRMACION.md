@@ -1,5 +1,7 @@
 # Horarios, hora registrada y aviso de repetición
 
+> **Actualización 1.1 (08/12/2026):** los límites diarios, la captura retroactiva, la terminología de entregas y la exportación Excel se describen en [la guía vigente](VERSION-1.1-SERVICIOS.md). Las referencias de pruebas o confirmaciones ilimitadas de este documento corresponden a versiones anteriores.
+
 ## Regla de clasificación
 
 El servidor identifica el comedor del equipo y toma la fecha y hora al recibir la confirmación de registro. La hora real se convierte a Ciudad de México. Busca el rango vigente en `MealWindows` y guarda su tipo en el consumo. No se elige manualmente Desayuno, Comida o Cena.

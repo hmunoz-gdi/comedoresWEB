@@ -1,5 +1,7 @@
 # Diálogos de consulta y grupos de recogida
 
+> **Actualización 1.1 (08/12/2026):** los límites diarios, la captura retroactiva, la terminología de entregas y la exportación Excel se describen en [la guía vigente](VERSION-1.1-SERVICIOS.md). Las referencias de pruebas o confirmaciones ilimitadas de este documento corresponden a versiones anteriores.
+
 ## Empleado no encontrado
 
 En **Recoger para compañeros**, consultar un número inexistente abre el diálogo **Empleado no encontrado**, tanto para el responsable como para sus compañeros. Al aceptar, vuelve al campo original con el número seleccionado. Conserva a los integrantes ya agregados y limpia la fotografía de la consulta fallida. También reconoce respuestas antiguas del servidor que contienen el mensaje pero no la bandera `notFound`.

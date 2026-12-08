@@ -124,11 +124,11 @@ app.Use(async(context,next)=>{
  var denied=context.Response.StatusCode==403||(context.Response.StatusCode==302&&context.Response.Headers.Location.ToString().Contains("/Denied",StringComparison.OrdinalIgnoreCase));
  if(actor!=null&&(context.Response.StatusCode==200||denied)&&context.Request.Method=="GET"&&
     (new[]{"/Reports","/Audit","/Users","/Employees","/Pickup","/Register","/FeedbackBoard","/FeedbackDetail"}.Contains(path,StringComparer.OrdinalIgnoreCase))&&
-    (handler==""||handler=="csv"||handler=="lookup")){
+    (handler is "" or "csv" or "excel" or "lookup")){
   var db=context.RequestServices.GetRequiredService<AppDb>();
   var target=path;
   var number=context.Request.Query["number"].ToString();if(EmployeeNumber.IsValid(number))target+=" · Empleado "+number;
-  db.AuditLogs.Add(AuditLog.Request(context,denied?"Acceso no autorizado":handler=="csv"?"Exportación de reporte":handler=="lookup"?"Consulta de empleado":"Consulta de módulo",target));
+  db.AuditLogs.Add(AuditLog.Request(context,denied?"Acceso no autorizado":(handler=="csv"||handler=="excel")?"Exportación de reporte":handler=="lookup"?"Consulta de empleado":"Consulta de módulo",target));
   await db.SaveChangesAsync();
  }
 });

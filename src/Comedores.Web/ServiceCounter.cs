@@ -3,8 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Comedores.Web;
 public record ServiceCounterSnapshot(int? Count,string? Type,string? Room,DateOnly Date,string? Message);
 public static class ServiceCounter {
- public static async Task<ServiceCounterSnapshot> ReadAsync(AppDb db,MealService meals,ClaimsPrincipal user,string ip,int? roomId,string? serviceType) {
-  var now=meals.Now;var date=DateOnly.FromDateTime(MealService.Local(now));
+ public static async Task<ServiceCounterSnapshot> ReadAsync(AppDb db,MealService meals,ClaimsPrincipal user,string ip,int? roomId,string? serviceType,DateOnly? serviceDate=null) {
+  var now=meals.Now;var (date,dateError)=meals.ResolveServiceDate(user.IsInRole(AccessProfiles.Coordinator),serviceDate);
+  if(dateError!=null)return new(null,null,null,date,dateError);
   var denied=await meals.OperatorAccessErrorAsync(user,ip);
   if(denied!=null)return new(null,null,null,date,denied);
   DiningRoom? room;string? type;

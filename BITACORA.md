@@ -1,8 +1,15 @@
 # Bitácora de SICOM Web
 
-## Próximos cambios — pendientes de definir
+## 1.1.0 — verificada en desarrollo (8 de diciembre de 2026)
 
-No hay nuevos cambios funcionales solicitados con detalle. Se registrarán aquí antes de implementarlos y se asignará la siguiente versión según su alcance.
+- **Solicitud:** máximo de cuatro servicios diarios por empleado entre todos los comedores: un desayuno, una comida y hasta dos cenas. Cambiar «recoge/recogida» por «responsable de entrega/entrega». En un grupo de cena el responsable puede incluir dos propias; cada compañero recibe una por entrega (respuesta confirmada por el usuario).
+- **Captura retroactiva:** Coordinación puede seleccionar hoy o una fecha pasada; Operación no puede alterar la fecha. Conservar la hora de captura y la auditoría real, diferenciadas de la fecha del servicio.
+- **Reportes:** exportación a Excel con datos en columnas y desglose de las dos cenas.
+- **Resultado:** límites aplicados en registro individual y grupos; opción de dos cenas propias sólo en cena; vocabulario de entrega; fecha de servicio pasada para Coordinación; contador por fecha; exportación nativa XLSX y CSV con separador, con columnas de cenas y captura.
+- **Pruebas:** 185 comprobaciones .NET y prueba integral en navegador para Operación/Coordinación y cuatro tamaños de pantalla, más regresión del módulo de comentarios; compilación con 0 errores y 0 advertencias; XLSX abierto con lector independiente.
+- **Referencia:** etiqueta de código `v1.1.0`. [Guía y capturas](docs/VERSION-1.1-SERVICIOS.md).
+- **Estado:** verificada en desarrollo; sin integración local ni despliegue en producción.
+- **Protección de datos:** no eliminar ni corregir automáticamente históricos que excedan los nuevos límites; contar servicios vigentes y conservar cancelaciones y consecutivos.
 
 ## 1.0 — referencia inicial del control de versiones
 

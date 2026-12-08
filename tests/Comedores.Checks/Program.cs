@@ -12,7 +12,7 @@ var name="comedores_check_"+Guid.NewGuid().ToString("N");
 var cs=$"Host=127.0.0.1;Username=comedores;Database={name}";
 var options=new DbContextOptionsBuilder<AppDb>().UseNpgsql(cs).Options;
 AppDb Db()=>new(options);
-List<string[]> ParseCsv(byte[] bytes){using var parser=new Microsoft.VisualBasic.FileIO.TextFieldParser(new MemoryStream(bytes),System.Text.Encoding.UTF8,true);parser.SetDelimiters(";");parser.HasFieldsEnclosedInQuotes=true;var parsed=new List<string[]>();while(!parser.EndOfData)parsed.Add(parser.ReadFields()!);return parsed;}
+List<string[]> ParseCsv(byte[] bytes){using var parser=new Microsoft.VisualBasic.FileIO.TextFieldParser(new MemoryStream(bytes),System.Text.Encoding.UTF8,true);parser.SetDelimiters(";");parser.HasFieldsEnclosedInQuotes=true;var parsed=new List<string[]>();while(!parser.EndOfData){var row=parser.ReadFields()!;if(row[0]!="sep=")parsed.Add(row);};return parsed;}
 var checks=0;
 void Check(bool condition,string title){if(!condition)throw new Exception(title);checks++;Console.WriteLine("PASS: "+title);}
 MealService Service(AppDb db,string time="2026-10-19T14:30:00Z")=>new(db,new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"Demo:Now",time}}).Build(),new DevEnvironment());
@@ -22,6 +22,7 @@ try {
   db.DiningRooms.AddRange(new DiningRoom{Id=1,Name="SUBESTACION"},new DiningRoom{Id=2,Name="PLATAFORMA"});
   db.Terminals.AddRange(new Terminal{Ip="10.0.0.1",DiningRoomId=1},new Terminal{Ip="10.0.0.2",DiningRoomId=2});
   db.MealWindows.AddRange(new MealWindow{DiningRoomId=1,Type="DYN",Start=new(8,0),End=new(11,0)},new MealWindow{DiningRoomId=2,Type="DYN",Start=new(8,0),End=new(11,0)});
+  foreach(var room in new[]{1,2})db.MealWindows.AddRange(new MealWindow{DiningRoomId=room,Type="COM",Start=new(14,0),End=new(18,0)},new MealWindow{DiningRoomId=room,Type="CEN",Start=new(20,30),End=new(22,0)});
   db.Employees.AddRange(new Employee{Id=1,Number="40001",Name="Prueba",Active=true},new Employee{Id=2,Number="49001",Name="Prueba especial",Active=true,SpecialShift=true},new Employee{Id=3,Number="30001",Name="Prueba inactiva",Active=false});
   await db.SaveChangesAsync();
  }
@@ -38,16 +39,16 @@ try {
  await Register("40001","10.0.0.1",request);
  await Register("40001","10.0.0.1",request);
  Check((await Register("40001","10.0.0.1",request,"2026-10-19T18:00:00Z")).Contains("no se duplicó"),"Un reintento de una solicitud guardada se reconoce aun después de cerrar el horario");
- await Register("40001","10.0.0.2",Guid.NewGuid());
+ await Register("40001","10.0.0.2",Guid.NewGuid(),"2026-10-19T20:30:00Z");
  await using(var db=Db()) {
   var rows=await db.Consumptions.OrderBy(x=>x.DailySequence).ToListAsync();
   Check(rows.Count==2,"Reenvío idempotente sin duplicados");
-  Check(rows[0].DailySequence==1 && rows[1].DailySequence==2 && rows[1].DiningRoomId==2,"Conteo entre comedores y repetición del mismo tipo");
+  Check(rows[0].DailySequence==1 && rows[1].DailySequence==2 && rows[1].DiningRoomId==2,"Consecutivo diario entre comedores y tipos diferentes");
  }
- await Task.WhenAll(Enumerable.Range(0,5).Select(_=>Register("40001","10.0.0.1",Guid.NewGuid())));
- await using(var db=Db()) Check((await db.Consumptions.Where(x=>x.EmployeeId==1).Select(x=>x.DailySequence).OrderBy(x=>x).ToListAsync()).SequenceEqual(Enumerable.Range(1,7)),"Registros simultáneos sin perder consecutivos");
+ await Task.WhenAll(Enumerable.Range(0,5).Select(_=>Register("40001","10.0.0.1",Guid.NewGuid(),"2026-10-20T03:00:00Z")));
+ await using(var db=Db()) Check((await db.Consumptions.Where(x=>x.EmployeeId==1).Select(x=>x.DailySequence).OrderBy(x=>x).ToListAsync()).SequenceEqual(Enumerable.Range(1,4)),"Registros simultáneos respetan dos cenas y cuatro servicios sin perder consecutivos");
  await Register("49001","10.0.0.1",Guid.NewGuid());await Register("49001","10.0.0.1",Guid.NewGuid());
- await using(var db=Db()) Check(await db.Consumptions.AnyAsync(x=>x.EmployeeId==2 && x.SpecialShift && x.DailySequence==2),"Adicional de turno especial identificado sin importes");
+ await using(var db=Db()) Check(await db.Consumptions.AnyAsync(x=>x.EmployeeId==2 && x.SpecialShift && x.DailySequence==1),"Turno especial conserva identificación y respeta límite de desayuno");
  await Register("40001","10.0.0.1",Guid.NewGuid(),"2026-10-20T14:30:00Z");
  await using(var db=Db()) Check(await db.Consumptions.AnyAsync(x=>x.ServiceDate==new DateOnly(2026,10,20)&&x.DailySequence==1),"Nuevo día reinicia el consecutivo");
  Check((await Register("40001","10.0.0.9",Guid.NewGuid())).Contains("Equipo sin"),"IP desconocida rechazada");
@@ -58,8 +59,8 @@ try {
   var outside=await Service(db,"2026-10-19T18:00:00Z").RegisterDetailed("40001","10.0.0.1","pruebas",Guid.NewGuid());
   Check(outside.OutsideHours && !outside.Ok && !outside.NeedsConfirmation,"Fuera de horario devuelve una causa explícita para el diálogo");
  }
- Check((await Register("40001","10.0.0.1",Guid.NewGuid(),"2026-10-19T14:00:00Z")).Contains("Servicio registrado"),"Inicio de horario incluido");
- Check((await Register("40001","10.0.0.1",Guid.NewGuid(),"2026-10-19T17:00:00Z")).Contains("Servicio registrado"),"Fin de horario incluido");
+ Check((await Register("40001","10.0.0.1",Guid.NewGuid(),"2026-10-18T14:00:00Z")).Contains("Servicio registrado"),"Inicio de horario incluido");
+ Check((await Register("40001","10.0.0.1",Guid.NewGuid(),"2026-10-17T17:00:00Z")).Contains("Servicio registrado"),"Fin de horario incluido");
  Check(new Employee{Number="39999"}.Category=="Corporativo" && new Employee{Number="40000"}.Category=="Operativo" && new Employee{Number="48999"}.Category=="Operativo" && new Employee{Number="49000"}.Category=="Mando","Fronteras de categorías confirmadas");
  await using(var db=Db()) {
   var report=new Comedores.Web.Pages.ReportsModel(db,Service(db)){From=new(2026,10,19),To=new(2026,10,19),RoomId=2,Category="Operativo"};
@@ -107,19 +108,21 @@ try {
   db.Terminals.Add(new Terminal {Ip="10.0.0.3",DiningRoomId=3});
   foreach(var room in new[]{1,2,3}) {
    if(room==3)db.MealWindows.Add(new MealWindow{DiningRoomId=room,Type="DYN",Start=new(8,0),End=new(11,0)});
-   db.MealWindows.AddRange(new MealWindow{DiningRoomId=room,Type="COM",Start=new(14,0),End=new(18,0)},new MealWindow{DiningRoomId=room,Type="CEN",Start=room==3?new(19,0):new(20,30),End=new(22,0)});
+   if(room==3)db.MealWindows.AddRange(new MealWindow{DiningRoomId=room,Type="COM",Start=new(14,0),End=new(18,0)},new MealWindow{DiningRoomId=room,Type="CEN",Start=new(19,0),End=new(22,0)});
   }
   await db.SaveChangesAsync();
  }
  DateTime UtcAt(TimeOnly time,int day=21)=>new DateTimeOffset(2026,10,day,time.Hour,time.Minute,time.Second,TimeSpan.FromHours(-6)).UtcDateTime;
+ var windowEmployee=42000;
  foreach(var room in new[]{1,2,3}) {
   await using var db=Db();
   foreach(var window in await db.MealWindows.Where(x=>x.DiningRoomId==room).ToListAsync()) {
    var midpoint=window.Start.Add((window.End-window.Start)/2);
    bool correct=true;
    foreach(var localTime in new[]{window.Start,midpoint,window.End}) {
+    var number=(windowEmployee++).ToString();db.Employees.Add(new Employee{Number=number,Name="Horario ficticio",Active=true});await db.SaveChangesAsync();
     var utc=UtcAt(localTime);var id=Guid.NewGuid();
-    var message=await Register("40001",$"10.0.0.{room}",id,utc.ToString("O"));
+    var message=await Register(number,$"10.0.0.{room}",id,utc.ToString("O"));
     var saved=await db.Consumptions.AsNoTracking().SingleOrDefaultAsync(x=>x.RequestId==id);
     correct &= message.Contains(MealTypes.Name(window.Type)) && message.Contains(localTime.ToString("HH:mm:ss")) && saved!=null && saved.Type==window.Type && saved.OccurredAt==utc && saved.ServiceDate==new DateOnly(2026,10,21);
    }
@@ -156,24 +159,24 @@ try {
   db.MealWindows.Remove(overlap);await db.SaveChangesAsync();
  }
  await using(var db=Db()) {
-  var morning=Service(db,UtcAt(new(9,0),23).ToString("O"));
+  var morning=Service(db,UtcAt(new(21,0),23).ToString("O"));
   var first=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",Guid.NewGuid());
   Check(first.Ok && !first.NeedsConfirmation,"Primer servicio del segmento no requiere aviso de repetición");
   var request2=Guid.NewGuid();
   var warning=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",request2);
-  Check(warning.NeedsConfirmation && warning.SegmentCount==1 && warning.ServiceType=="DYN" && !await db.Consumptions.AnyAsync(x=>x.RequestId==request2),"Aviso informa un desayuno previo; cancelar no guarda otro consumo");
+  Check(warning.NeedsConfirmation && warning.SegmentCount==1 && warning.ServiceType=="CEN" && !await db.Consumptions.AnyAsync(x=>x.RequestId==request2),"Aviso informa una cena previa; cancelar no guarda otro consumo");
   var accepted=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",request2,warning.SegmentCount,warning.ServiceType);
   Check(accepted.Ok && await db.Consumptions.AnyAsync(x=>x.RequestId==request2 && x.DailySequence==2),"Continuar guarda el segundo servicio y conserva el consecutivo diario");
   var staleId=Guid.NewGuid();
-  var stale=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",staleId,1,"DYN");
+  var stale=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",staleId,1,"CEN");
   var wrongType=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",staleId,2,"COM");
-  Check(stale.NeedsConfirmation && stale.SegmentCount==2 && wrongType.NeedsConfirmation && !await db.Consumptions.AnyAsync(x=>x.RequestId==staleId),"Confirmación antigua o de otro segmento vuelve a pedir autorización sin guardar");
+  Check(!stale.Ok && !stale.NeedsConfirmation && !wrongType.Ok && !await db.Consumptions.AnyAsync(x=>x.RequestId==staleId),"Una tercera cena se rechaza aun con confirmación antigua o de otro segmento");
   var elsewhere=await morning.RegisterDetailed("40001","10.0.0.2","pruebas",Guid.NewGuid());
-  Check(elsewhere.NeedsConfirmation && elsewhere.SegmentCount==2,"Aviso cuenta servicios del segmento en todos los comedores");
+  Check(!elsewhere.Ok && !elsewhere.NeedsConfirmation,"El límite de dos cenas se aplica entre comedores");
   var replay=await morning.RegisterDetailed("40001","10.0.0.1","pruebas",request2);
   Check(replay.Ok && !replay.NeedsConfirmation,"Reintentar la misma solicitud guardada no pide confirmación ni duplica");
   var lunch=await Service(db,UtcAt(new(15,0),23).ToString("O")).RegisterDetailed("40001","10.0.0.1","pruebas",Guid.NewGuid());
-  Check(lunch.Ok && !lunch.NeedsConfirmation,"Primera comida tras dos desayunos es otro segmento y no avisa repetición");
+  Check(lunch.Ok && !lunch.NeedsConfirmation,"Primera comida además de dos cenas es otro segmento y no avisa repetición");
   await morning.RegisterDetailed("49001","10.0.0.1","pruebas",Guid.NewGuid());
   var special=await morning.RegisterDetailed("49001","10.0.0.1","pruebas",Guid.NewGuid());
   Check(special.NeedsConfirmation && special.SegmentCount==1,"Turno especial también recibe aviso al repetir segmento, sin calcular cobros");
@@ -181,7 +184,7 @@ try {
  // Recogidas: ambas modalidades, atomicidad, avisos, permisos e idempotencia.
  await using(var db=Db()) {
   var op=new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]{new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name,"op-test"),new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role,AccessProfiles.Operator),new System.Security.Claims.Claim(AccessProfiles.RoomClaim,"1")},"test"));
-  var service=new PickupService(db,Service(db,UtcAt(new(9,0),25).ToString("O")));
+  var service=new PickupService(db,Service(db,UtcAt(new(21,0),25).ToString("O")));
   var first=new PickupInput(Guid.NewGuid(),"40001",["40001","49001"]);
   Check((await service.RegisterAsync(op,"10.0.0.1",first)).Ok,"Recogida incluye comida propia y encargo en una confirmación");
   var rows=await db.Consumptions.Where(c=>c.PickupBatchId==first.RequestId).ToListAsync();
@@ -191,10 +194,10 @@ try {
   var only=new PickupInput(Guid.NewGuid(),"40001",["49001"]);
   var warning=await service.RegisterAsync(op,"10.0.0.1",only);
   Check(warning.NeedsConfirmation&&warning.Warnings!.Count==1&&!await db.PickupBatches.AnyAsync(b=>b.Id==only.RequestId),"Repetición del grupo avisa sin guardar parcialmente");
-  Check((await service.RegisterAsync(op,"10.0.0.1",only with{ConfirmedType="DYN",ConfirmedCounts=new(){{"49001",1}}})).Ok,"Responsable puede recoger sólo para compañeros sin consumir");
+  Check((await service.RegisterAsync(op,"10.0.0.1",only with{ConfirmedType="CEN",ConfirmedCounts=new(){{"49001",1}}})).Ok,"Responsable puede recoger sólo para compañeros sin consumir");
   Check(await db.Consumptions.CountAsync(c=>c.PickupBatchId==only.RequestId)==1&&!await db.Consumptions.AnyAsync(c=>c.PickupBatchId==only.RequestId&&c.EmployeeId==1),"Recoger sin comida propia no genera servicio al responsable");
   var stale=await service.RegisterAsync(op,"10.0.0.1",new(Guid.NewGuid(),"40001",["49001"],ConfirmedType:"DYN",ConfirmedCounts:new(){{"49001",1}}));
-  Check(stale.NeedsConfirmation&&stale.Warnings![0].Count==2,"Confirmación antigua requiere revisar nuevamente el contador");
+  Check(!stale.Ok&&!stale.NeedsConfirmation,"Una tercera cena se rechaza antes de pedir confirmación");
   var before=await db.Consumptions.CountAsync();
   foreach(var list in new[]{new[]{"40001","99999"},new[]{"40001","30001"},new[]{"40001","40001"}})
    Check(!(await service.RegisterAsync(op,"10.0.0.1",new(Guid.NewGuid(),"40001",list.ToList()))).Ok,"Lista inválida, inactiva o duplicada rechazada íntegramente");
@@ -206,32 +209,32 @@ try {
   Check(!(await outside.RegisterAsync(op,"10.0.0.1",new(Guid.NewGuid(),"40001",["49001"]))).Ok,"Operador conserva restricción de horario al recoger encargos");
   Check((await outside.RegisterAsync(op,"10.0.0.1",first)).Ok,"Reintento reconoce grupo guardado después de cerrar horario");
   var coord=new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]{new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role,AccessProfiles.Coordinator)},"test"));
-  var manual=new PickupInput(Guid.NewGuid(),"40001",["49001"],"CEN",2);
+  var manual=new PickupInput(Guid.NewGuid(),"40001",["49001"],"DYN",2);
   Check((await outside.RegisterAsync(coord,"127.0.0.1",manual)).Ok,"Coordinador registra tipo y comedor elegidos fuera de horario");
   var csv=System.Text.Encoding.UTF8.GetString(ReportCsv.Build(await db.Consumptions.Include(c=>c.Employee).Include(c=>c.DiningRoom).Where(c=>c.PickupBatchId==manual.RequestId).ToListAsync(),false));
   Check(csv.Contains("40001")&&csv.Contains(manual.RequestId.ToString()),"CSV conserva responsable y folio de recogida");
   Check(rows.Count(c=>c.IsTakeaway)==1&&!rows.Single(c=>c.EmployeeId==1).IsTakeaway,"Sólo el encargo se clasifica para llevar, sin incluir comida propia del responsable");
   var allPickup=await db.Consumptions.Include(c=>c.Employee).Include(c=>c.DiningRoom).Where(c=>c.PickupBatchId!=null).ToListAsync();
   var pickupDetail=ParseCsv(ReportCsv.Build(allPickup,false));
-  Check(pickupDetail[0].Last()=="Para llevar"&&pickupDetail.Skip(1).Count(c=>c.Last()=="Sí")==3,"Detalle exporta tres encargos para llevar y excluye comida propia");
+  Check(pickupDetail[0].Contains("Para llevar")&&pickupDetail.Skip(1).Count(c=>c[Array.IndexOf(pickupDetail[0],"Para llevar")]=="Sí")==3,"Detalle exporta tres encargos para llevar y excluye comida propia");
   var pickupSummary=ParseCsv(ReportCsv.Build(allPickup,true));
-  Check(pickupSummary[0].Last()=="Servicios para llevar"&&pickupSummary.Skip(1).Sum(c=>int.Parse(c.Last()))==3,"Resumen exporta cantidades para llevar sin alterar totales de servicios");
+  Check(pickupSummary[0].Contains("Servicios para llevar")&&pickupSummary.Skip(1).Sum(c=>int.Parse(c[Array.IndexOf(pickupSummary[0],"Servicios para llevar")]))==3,"Resumen exporta cantidades para llevar sin alterar totales de servicios");
   Check(!new Consumption{Employee=new Employee{Number="40001"}}.IsTakeaway,"Registro individual anterior no se reclasifica como para llevar");
  }
  // Grupos e individuales comparten bloqueo por empleado, incluso con listas en otro orden.
- var concurrentDate=UtcAt(new(9,0),26).ToString("O");
+ var concurrentDate=UtcAt(new(21,0),26).ToString("O");
  var concurrentUser=new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]{new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Name,"coordinador-prueba"),new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role,AccessProfiles.Coordinator)},"test"));
  async Task AddGroup(bool reverse) {
   await using var db=Db();var service=new PickupService(db,Service(db,concurrentDate));
-  var input=new PickupInput(Guid.NewGuid(),"40001",reverse?["49001","40001"]:["40001","49001"],"DYN",1);
+  var input=new PickupInput(Guid.NewGuid(),"40001",reverse?["49001","40001"]:["40001","49001"],"CEN",1);
   var result=await service.RegisterAsync(concurrentUser,"127.0.0.1",input);
   while(result.NeedsConfirmation){input=input with{ConfirmedType=result.ServiceType,ConfirmedCounts=result.Warnings!.ToDictionary(w=>w.Number,w=>w.Count)};result=await service.RegisterAsync(concurrentUser,"127.0.0.1",input);}
-  if(!result.Ok)throw new Exception(result.Message);
+  if(!result.Ok&&!result.Message.Contains("Límite alcanzado"))throw new Exception(result.Message);
  }
  await Task.WhenAll(AddGroup(false),AddGroup(true),Register("40001","10.0.0.1",Guid.NewGuid(),concurrentDate));
  await using(var db=Db()) {
   var sequences=await db.Consumptions.Where(c=>c.EmployeeId==1&&c.ServiceDate==new DateOnly(2026,10,26)).OrderBy(c=>c.DailySequence).Select(c=>c.DailySequence).ToListAsync();
-  Check(sequences.SequenceEqual(new[]{1,2,3}),"Grupos concurrentes e individual conservan consecutivos sin interbloqueos");
+  Check(sequences.SequenceEqual(new[]{1,2}),"Grupos concurrentes e individual respetan dos cenas con consecutivos sin interbloqueos");
  }
  var catalogRoot=Path.Combine(Path.GetTempPath(),"comedores_catalog_"+Guid.NewGuid().ToString("N"));
  Directory.CreateDirectory(catalogRoot);
@@ -380,6 +383,7 @@ try {
   await db.Database.ExecuteSqlRawAsync("""ALTER TABLE "FeedbackEntries" DROP COLUMN "Topic" CASCADE;""");await FeedbackService.EnsureSchemaAsync(db);await FeedbackService.EnsureSchemaAsync(db);
   Check(await FeedbackSnapshot()==preserved&&await db.FeedbackFollowUps.CountAsync()==notes&&await db.FeedbackEntries.AllAsync(f=>f.Topic==FeedbackService.LegacyTopic),"Actualización del esquema conserva mensajes, folios, notas y estados anteriores como Sin clasificar");
  }finally{await db.Database.EnsureDeletedAsync();}
+ await ServiceRulesChecks.Run(Check);
  Console.WriteLine($"{checks} comprobaciones completadas.");
 } finally { await using var db=Db(); await db.Database.EnsureDeletedAsync(); NpgsqlConnection.ClearAllPools(); }
 class DevEnvironment:IWebHostEnvironment {

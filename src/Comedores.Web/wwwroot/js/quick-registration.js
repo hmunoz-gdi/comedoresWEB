@@ -15,6 +15,7 @@
     const setBusy = value => {
         busy = value;
         number.readOnly = value;
+        for(const id of ['CoordinatorRoomId','SelectedServiceType','ServiceDate'])if(el(id))el(id).disabled=value;
         el('lookup-button').disabled = value;
         button.disabled = value || !ready;
         registration.setAttribute('aria-busy', String(value));
@@ -77,7 +78,7 @@
         setBusy(true); card.hidden = true; notify('Consultando empleado…');
         try {
             const url = new URL(lookup.dataset.lookupUrl, window.location.origin);
-            url.searchParams.set('number', number.value);
+            url.searchParams.set('number', number.value);if(el('ServiceDate')?.value)url.searchParams.set('serviceDate',el('ServiceDate').value);
             const data = await json(await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(15000) }));
             if (!data.ok) { if (data.notFound) { await warnNotFound(); number.select(); } else notify(data.message); return; }
             loadedNumber = data.number;
@@ -158,6 +159,9 @@
         } catch (error) { notify(explain(error) + ' Puedes reintentar esta misma solicitud sin duplicarla.'); }
         finally { setBusy(false); focus(); }
     });
+    function dateLabel(){const date=el('ServiceDate')?.value;if(el('selected-date-label'))el('selected-date-label').textContent='Fecha del servicio: '+(date?date.split('-').reverse().join('/'):'Selecciona fecha');}
+    el('ServiceDate')?.addEventListener('change',dateLabel);dateLabel();
+    for(const id of ['CoordinatorRoomId','SelectedServiceType','ServiceDate'])el(id)?.addEventListener('change',()=>{ready=false;button.disabled=true;card.hidden=true;notify('Contexto actualizado. Consulta nuevamente al empleado para esta fecha y servicio.');});
     number.addEventListener('input', () => {
         ready = false; button.disabled = true;
         if (!busy) card.hidden = true;

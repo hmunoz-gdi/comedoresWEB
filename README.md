@@ -1,6 +1,6 @@
 # Sistema Integral de Comedores
 
-**SICOM Web 1.1.1** · Versión técnica `1.1.1` · Referencia anterior conservada en `v1.0.0`. [Bitácora de cambios](BITACORA.md) · [Control de versiones y forma de trabajo](docs/CONTROL-DE-VERSIONES.md). El estado de despliegue se registra por separado en la bitácora.
+**SICOM Web 1.1.2** · Versión técnica `1.1.2` · Referencia anterior conservada en `v1.0.0`. [Bitácora de cambios](BITACORA.md) · [Control de versiones y forma de trabajo](docs/CONTROL-DE-VERSIONES.md). El estado de despliegue se registra por separado en la bitácora.
 
 Primer incremento de una aplicación nueva en ASP.NET Core 10, Razor Pages, C#, Entity Framework Core y PostgreSQL. Las capturas y el VB6 se usan como referencia funcional. No se importaron empleados ni credenciales de los archivos enviados.
 
@@ -48,6 +48,10 @@ python3 scripts/smoke.py
 ```
 
 Esta prueba sí agrega un consumo del empleado ficticio 40001 a la base de desarrollo. Comprueba login, autorización, consulta, registro, idempotencia y filtros. Al terminar, reiniciar sin `Demo__Now` para volver a la hora real. Las anulaciones Demo no funcionan fuera de Development.
+
+## Corrección 1.1.2
+
+La pantalla de reportes de servicios muestra únicamente **Imprimir / guardar PDF** y **Exportar resumen Excel (.xlsx)**. Paquete de producción preparado por separado; instalación pendiente.
 
 ## Corrección 1.1.1
 

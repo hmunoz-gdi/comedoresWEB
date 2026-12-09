@@ -1,5 +1,11 @@
 # Bitácora de SICOM Web
 
+## 1.1.2 — en preparación (9 de diciembre de 2026)
+
+- **Solicitud:** dejar únicamente Imprimir / guardar PDF y Exportar resumen Excel (.xlsx) en la pantalla de reportes de servicios; preparar paquete de producción.
+- **Alcance:** simplificar las acciones visibles, manteniendo los filtros, el resumen y los permisos. Conservar límites globales, avisos y cantidades propias de 1.1.1.
+- **Estado:** cambios y preparación en desarrollo; no instalada en Windows ni producción.
+
 ## 1.1.1 — verificada en desarrollo (8 de diciembre de 2026)
 
 - **Solicitud:** mostrar una ventana de advertencia al alcanzar el máximo, con un único botón Aceptar; mantener el bloqueo. Mostrar la cantidad propia del responsable de forma visible, permitiendo dos solamente en cena.

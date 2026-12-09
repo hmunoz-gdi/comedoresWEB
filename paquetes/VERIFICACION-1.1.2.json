@@ -1,0 +1,9 @@
+{
+  "version": "1.1.2",
+  "source_commit": "ab2467b9c9a342e816e2d51503ea60598c54e168",
+  "sha256": "91a6bc3ec2b7d23018ecd3ff7d4440acc5112c273615eec64393b968d6fe559c",
+  "archivo_raiz_y_huellas": true,
+  "archivos": 57,
+  "Production_con_base_temporal": "HTTP y login, dos acciones visibles, PDF, Excel, ambas imagenes, proxy loopback con un salto, simulacion ignorada",
+  "server_contactado": false
+}

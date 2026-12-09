@@ -1,10 +1,12 @@
 # Bitácora de SICOM Web
 
-## 1.1.2 — en preparación (9 de diciembre de 2026)
+## 1.1.2 — paquete preparado (9 de diciembre de 2026)
 
 - **Solicitud:** dejar únicamente Imprimir / guardar PDF y Exportar resumen Excel (.xlsx) en la pantalla de reportes de servicios; preparar paquete de producción.
 - **Alcance:** simplificar las acciones visibles, manteniendo los filtros, el resumen y los permisos. Conservar límites globales, avisos y cantidades propias de 1.1.1.
-- **Estado:** cambios y preparación en desarrollo; no instalada en Windows ni producción.
+- **Verificación:** compilación y prueba integral correctas; paquete Release arrancado en Production con base temporal, validando HTTP, proxy de un salto, versión, PDF, Excel e imágenes. TAR contrastado con manifiesto y sin configuración privada.
+- **Entrega:** [guía de publicación](docs/PUBLICACION-1.1.2.md), manifiesto y SHA256. El paquete conserva las variantes locales revisadas y los ajustes de proxy/HTTP existentes.
+- **Estado:** preparado para transferir e instalar con el usuario; no instalado en producción ni integrado como 1.1.2 en Windows.
 
 ## 1.1.1 — verificada en desarrollo (8 de diciembre de 2026)
 

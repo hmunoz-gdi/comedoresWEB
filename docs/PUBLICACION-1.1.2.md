@@ -31,3 +31,9 @@ Estas verificaciones no constituyen un despliegue ni una prueba en el servidor r
 7. Registrar las evidencias de despliegue, fecha y ubicación del respaldo. Si se revierte sólo código, conservar los datos recibidos.
 
 **Estado actual:** paquete preparado y verificado; instalación en producción pendiente. La compilación o la descarga no cambian ese estado.
+
+## Descarga verificada
+
+[Paquete TAR Linux 1.1.2](https://raw.githubusercontent.com/hmunoz-gdi/comedoresWEB/094da881590668b409579d19f7be9ca7c898399f/paquetes/sicom-linux-1.1.2.tar.gz).
+
+SHA256: `91a6bc3ec2b7d23018ecd3ff7d4440acc5112c273615eec64393b968d6fe559c`. El manifiesto y el resultado de verificación se conservan en la rama `entregas/sicom-1.1.2`, carpeta `paquetes`. La descarga pública fue contrastada con esta huella.

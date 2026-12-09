@@ -7,12 +7,28 @@
 @if(!string.IsNullOrEmpty(Model.Message)){<p class="notice" role="status">@Model.Message</p>}
 <p>Periodo: @Model.From.ToString("dd/MM/yyyy") a @Model.To.ToString("dd/MM/yyyy") · @Model.Rows.Count consumos · <strong>@Model.Rows.Count(x=>x.IsTakeaway) servicios para llevar</strong></p><p>Resumen por empleado, fecha y comedor. Se conservan todas las horas de los servicios repetidos. Para llevar identifica los encargos de compañeros; el servicio propio del responsable no se marca como encargo. Sin importes ni calificación de cobro.</p><div class="report-actions"><button type="button" id="print-report" class="secondary">Imprimir / guardar PDF</button>
 @if(ModelState.IsValid){<a class="button-link" asp-page-handler="Excel" asp-route-format="resumen" asp-route-From="@Model.From.ToString("yyyy-MM-dd")" asp-route-To="@Model.To.ToString("yyyy-MM-dd")" asp-route-RoomId="@Model.RoomId" asp-route-Category="@Model.Category" asp-route-EmployeeSearch="@Model.EmployeeSearch" id="excel-summary">Exportar resumen Excel (.xlsx)</a>}
-</div><p class="export-help">Consulta primero los filtros deseados. Excel (.xlsx) abre los datos directamente en columnas. Fecha es la fecha del servicio; las horas mostradas corresponden a la captura.</p>
-<div class="table-wrap"><table><thead><tr><th>Empleado</th><th>Nombre</th><th>Puesto</th><th>Fecha</th><th>Comedor</th><th>Desayuno · horas</th><th>Comida · horas</th><th>Cenas</th><th>Cena 1 · hora de captura</th><th>Cena 2 · hora de captura</th><th>Otras cenas históricas · horas</th><th>Adicionales</th><th>Turno especial</th><th>Responsable · número</th><th>Responsable de entrega</th><th>Servicios para llevar</th></tr></thead><tbody>
+</div><p class="export-help">Consulta primero los filtros deseados. Excel (.xlsx) contiene las hojas Resumen por comedor y Detalle en columnas. Fecha es la fecha del servicio; las horas mostradas corresponden a la captura.</p>
+<style>
+.report-room-summary th,.report-room-summary tr:last-child td{background:#1a6c73;color:#fff;font-weight:700}
+@@media print{
+ .report-room-summary,.report-service-detail{table-layout:fixed;width:100%;min-width:0}
+ .report-service-detail{font-size:7pt}
+ .report-room-summary th,.report-room-summary td,.report-service-detail th,.report-service-detail td{overflow-wrap:anywhere;white-space:normal;padding:4px}
+ .report-room-summary{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<h2>Resumen por comedor</h2>
+@{var roomSummary=ReportWorkbook.SummaryRows(Model.Rows);}
+<div class="table-wrap"><table class="report-room-summary"><thead><tr>@foreach(var header in roomSummary[0]){<th>@header</th>}</tr></thead><tbody>
+@foreach(var row in roomSummary.Skip(1)){<tr>@foreach(var cell in row){<td>@if(row[0]=="TOTAL GENERAL"){<strong>@cell</strong>}else{@cell}</td>}</tr>}
+</tbody></table></div>
+<p class="export-help">Registros cuenta las filas del detalle agrupado. Adicionales y servicios para llevar ya están incluidos en los servicios; no se suman nuevamente.</p>
+<h2>Detalle por empleado, fecha y comedor</h2>
+<div class="table-wrap"><table class="report-service-detail"><thead><tr><th>Empleado</th><th>Nombre</th><th>Puesto</th><th>Fecha</th><th>Comedor</th><th>Desayunos</th><th>Horas desayuno</th><th>Comidas</th><th>Horas comida</th><th>Cenas</th><th>Cena 1 · hora de captura</th><th>Cena 2 · hora de captura</th><th>Otras cenas históricas · horas</th><th>Adicionales</th><th>Turno especial</th><th>Responsable · número</th><th>Responsable de entrega</th><th>Servicios para llevar</th></tr></thead><tbody>
 @foreach(var group in Model.Rows.GroupBy(x=>new {x.EmployeeId,x.ServiceDate,x.DiningRoomId,x.SpecialShift,x.CollectedByNumber})){
 var first=group.First();
 <tr><td>@first.Employee.Number</td><td>@first.EmployeeName</td><td>@first.Position</td><td>@first.ServiceDate.ToString("dd/MM/yyyy")</td><td>@first.DiningRoom.Name</td>
-@foreach(var type in new[]{"DYN","COM"}){var meals=group.Where(x=>x.Type==type).OrderBy(x=>x.OccurredAt).ToList();<td><strong>@meals.Count</strong> · @string.Join(", ",meals.Select(x=>MealService.Local(x.OccurredAt).ToString("HH:mm:ss")))</td>}
+@foreach(var type in new[]{"DYN","COM"}){var meals=group.Where(x=>x.Type==type).OrderBy(x=>x.OccurredAt).ToList();<td>@meals.Count</td><td>@string.Join(", ",meals.Select(x=>MealService.Local(x.OccurredAt).ToString("HH:mm:ss")))</td>}
 @{var dinners=group.Where(x=>x.Type=="CEN").OrderBy(x=>x.OccurredAt).ThenBy(x=>x.Id).ToList();}<td>@dinners.Count</td>@foreach(var n in new[]{0,1}){<td>@(dinners.Count>n?MealService.Local(dinners[n].OccurredAt).ToString("HH:mm:ss"):"—")</td>}<td>@string.Join(", ",dinners.Skip(2).Select(x=>MealService.Local(x.OccurredAt).ToString("HH:mm:ss")))</td>
 <td>@group.Count(x=>x.DailySequence>1)</td><td>@(first.SpecialShift?"Sí":"No")</td><td>@(first.CollectedByNumber??"—")</td><td>@(first.CollectedByName??"—")</td><td>@group.Count(x=>x.IsTakeaway)</td></tr>
 }

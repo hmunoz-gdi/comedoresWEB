@@ -3,7 +3,8 @@ using System.Xml;
 using System.Xml.Linq;
 namespace Comedores.Web;
 public static class ReportExcel {
- public static byte[] Build(IEnumerable<Consumption> consumptions,bool summary){
+ public static byte[] Build(IEnumerable<Consumption> consumptions,bool summary,DateOnly? from=null,DateOnly? to=null)=>summary?ReportWorkbook.Build(consumptions,from,to):BuildDetail(consumptions,false);
+ private static byte[] BuildDetail(IEnumerable<Consumption> consumptions,bool summary){
   var rows=ReportCsv.Rows(consumptions,summary);using var stream=new MemoryStream();
   using(var zip=new ZipArchive(stream,ZipArchiveMode.Create,true)){
    void Part(string path,XElement xml){using var file=zip.CreateEntry(path).Open();new XDocument(new XDeclaration("1.0","utf-8",null),xml).Save(file);}

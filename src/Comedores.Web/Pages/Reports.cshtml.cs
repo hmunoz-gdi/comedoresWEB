@@ -24,7 +24,7 @@ public class ReportsModel(AppDb db, MealService meals):PageModel {
  public async Task<IActionResult> OnGetExcelAsync(string format="detalle"){
   if(format!="detalle"&&format!="resumen")return BadRequest("Formato inválido.");
   await OnGetAsync();if(!ModelState.IsValid)return BadRequest("Revisa fechas y ámbito autorizado.");
-  return File(ReportExcel.Build(Rows,format=="resumen"),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",$"Comedores_{format}_{From:yyyyMMdd}_{To:yyyyMMdd}.xlsx");
+  return File(ReportExcel.Build(Rows,format=="resumen",From,To),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",$"Comedores_{format}_{From:yyyyMMdd}_{To:yyyyMMdd}.xlsx");
  }
  public async Task<IActionResult> OnGetCsvAsync(string format="detalle") {
   Response.Headers.CacheControl="no-store, private";Response.Headers["X-Content-Type-Options"]="nosniff";

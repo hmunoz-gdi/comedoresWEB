@@ -1,5 +1,15 @@
 # Bitácora de SICOM Web
 
+## 1.1.3 — formato institucional de reportes (9 de diciembre de 2026)
+
+- **Solicitud:** reproducir la referencia visual enviada: libro con hojas Resumen y Detalle, encabezados institucionales, periodo, totales por comedor y columnas independientes.
+- **Resultado:** el botón existente de resumen XLSX genera ambas hojas. Resumen cuenta filas agrupadas como Registros, servicios por tipo, adicionales y para llevar; estos dos últimos son subconjuntos, no consumos nuevos. Detalle conserva las 19 columnas, responsable de entrega, todas las horas históricas, primera/segunda cena y captura retroactiva. Filtros, bandas alternadas, números nativos, encabezados inmovilizados y orientación horizontal.
+- **PDF:** la vista imprimible incorpora Resumen por comedor antes del detalle; desayuno/comida y sus horarios pasan a columnas separadas. Se mantienen exactamente los dos botones autorizados.
+- **Datos:** sin cambios de esquema, cuentas, conexiones o reglas de consumo; sin acceso a producción. No se incorporan datos personales de las capturas a las pruebas.
+- **Verificación:** compilación correcta; 12 comprobaciones específicas con datos ficticios (totales, cancelados, agrupación, históricos, fechas, texto y archivo vacío) y lectura independiente con openpyxl. Prueba integral en navegador correcta, incluyendo los dos botones, resumen/detalle, permisos y cuatro tamaños. PDF horizontal generado y revisado visualmente sin recorte lateral del detalle.
+- **Estado:** cambio preparado en desarrollo; pendiente de integración local y nueva publicación. El paquete 1.1.2 anterior no contiene este diseño. Los cambios locales de arranque realizados por Codex en Windows deben preservarse.
+
+
 ## 1.1.2 — paquete preparado (9 de diciembre de 2026)
 
 - **Solicitud:** dejar únicamente Imprimir / guardar PDF y Exportar resumen Excel (.xlsx) en la pantalla de reportes de servicios; preparar paquete de producción.

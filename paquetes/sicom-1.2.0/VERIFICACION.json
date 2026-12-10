@@ -1,0 +1,12 @@
+{
+  "version": "1.2.0",
+  "commit": "185133cd6fbfab9d992eca2cfa8b4814d09f9fe9",
+  "sha256": "775ecb4d557ca49da3ea8152414b16c85d07861e402c3de74a74f612c79c56c4",
+  "archivos_verificados": 57,
+  "Production": "PASS con base y cuentas ficticias aisladas; sin inicialización, alta RH sin rol previo, inicio de sesión, tres comedores, filtros, Excel/PDF, políticas GET/POST, cancelación rechazada, revocación y Coordinación",
+  "libro_excel": "openpyxl: Resumen y Detalle",
+  "parche_windows": "PowerShell 7 en copias: aplicación, preservación, repetición, rechazo de conflictos; pendiente aplicación Windows real",
+  "regresion": "PASS servicios, cuatro tamaños y 12 comprobaciones del libro",
+  "aviso_dependencia": "NU1902 existente: GHSA-47j5-f64q-w7xc, procesamiento de passkeys de Identity. SICOM usa contraseña, no implementa flujos de passkeys. No se cambian dependencias ni runtime en esta entrega; revisión de actualización de plataforma pendiente.",
+  "produccion_real": "No contactada ni modificada"
+}

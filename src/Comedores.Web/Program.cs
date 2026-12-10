@@ -12,7 +12,7 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(o=> {
 builder.Services.ConfigureApplicationCookie(o=> { o.LoginPath="/Login"; o.Cookie.HttpOnly=true; });
 builder.Services.AddAuthorization(o=> {
  o.AddPolicy("Services",p=>p.RequireRole(AccessProfiles.Operator,AccessProfiles.Coordinator));
- o.AddPolicy("Reports",p=>p.RequireRole(AccessProfiles.Operator,AccessProfiles.Coordinator,AccessProfiles.Admin));
+ o.AddPolicy("Reports",p=>p.RequireRole(AccessProfiles.Operator,AccessProfiles.Coordinator,AccessProfiles.Admin,AccessProfiles.HumanResources));
  o.AddPolicy("Catalog",p=>p.RequireRole(AccessProfiles.Catalog));
  o.AddPolicy("FeedbackCapture",p=>p.RequireRole(AccessProfiles.Operator,AccessProfiles.Coordinator,AccessProfiles.Admin));
  o.AddPolicy("FeedbackManagement",p=>p.RequireRole(AccessProfiles.Coordinator,AccessProfiles.Admin));
@@ -29,7 +29,7 @@ builder.Services.AddScoped<ConsumptionManagementService>();
 builder.Services.AddScoped<EmployeePhotos>();
 var app = builder.Build();
 if (!app.Environment.IsDevelopment()) { app.UseExceptionHandler("/Error"); app.UseHsts(); app.UseHttpsRedirection(); }
-if (app.Environment.IsDevelopment()) {
+if (app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("Database:SkipInitialization")) {
  using var scope=app.Services.CreateScope();
  var db=scope.ServiceProvider.GetRequiredService<AppDb>();
  await db.Database.EnsureCreatedAsync();
@@ -56,7 +56,8 @@ if (app.Environment.IsDevelopment()) {
  }
 }
 // Las tablas de Identity existentes ya admiten roles; no se altera el catálogo.
-using(var scope=app.Services.CreateScope()) {
+if(app.Environment.IsDevelopment() && !app.Configuration.GetValue<bool>("Database:SkipInitialization")) {
+ using var scope=app.Services.CreateScope();
  var securityDb=scope.ServiceProvider.GetRequiredService<AppDb>();
  // Actualización aditiva para instalaciones existentes: conserva todas las tablas y datos.
  await securityDb.Database.ExecuteSqlRawAsync("""

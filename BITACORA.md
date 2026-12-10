@@ -1,5 +1,13 @@
 # Bitácora de SICOM Web
 
+## 1.2.0 — Recursos Humanos (10 de diciembre de 2026)
+
+- **Solicitud:** perfil exclusivo de reportes para RH; probar antes de publicar. Ventana solicitada antes de las 13:00 y servicio de comida a las 14:00 (Ciudad de México).
+- **Estado previo confirmado:** 1.1.3 instalada en producción el 9 de diciembre, servicio/HTTP/Nginx/imágenes/conteos comprobados y confirmación del usuario. Respaldo restaurado en clúster independiente antes de instalar.
+- **Resultado:** rol RecursosHumanos con reportes globales y sin captura/cancelación/catálogo/administración/auditoría/comentarios. Alta del rol desde Usuarios al asignarlo; producción sin inicialización de esquema ni semillas.
+- **Verificación:** compilación sin errores/advertencias; prueba aislada en Production con rol inicialmente ausente, alta administrativa, tres comedores, filtros, XLSX/PDF, rechazo GET/POST y cancelación, Coordinación y revocación de sesión al cambiar perfil. Regresión integral de servicios y 12 verificaciones del libro correctas. Parche PowerShell probado en copias temporales, con preservación, repetición y bloqueo de conflictos.
+- **Estado:** código verificado; preparando paquete Linux. Sin integración en Windows ni despliegue 1.2.0 en producción.
+
 ## 1.1.3 — formato institucional de reportes (9 de diciembre de 2026)
 
 - **Solicitud:** reproducir la referencia visual enviada: libro con hojas Resumen y Detalle, encabezados institucionales, periodo, totales por comedor y columnas independientes.
@@ -7,7 +15,7 @@
 - **PDF:** la vista imprimible incorpora Resumen por comedor antes del detalle; desayuno/comida y sus horarios pasan a columnas separadas. Se mantienen exactamente los dos botones autorizados.
 - **Datos:** sin cambios de esquema, cuentas, conexiones o reglas de consumo; sin acceso a producción. No se incorporan datos personales de las capturas a las pruebas.
 - **Verificación:** compilación correcta; 12 comprobaciones específicas con datos ficticios (totales, cancelados, agrupación, históricos, fechas, texto y archivo vacío) y lectura independiente con openpyxl. Prueba integral en navegador correcta, incluyendo los dos botones, resumen/detalle, permisos y cuatro tamaños. PDF horizontal generado y revisado visualmente sin recorte lateral del detalle.
-- **Estado:** cambio preparado en desarrollo; pendiente de integración local y nueva publicación. El paquete 1.1.2 anterior no contiene este diseño. Los cambios locales de arranque realizados por Codex en Windows deben preservarse.
+- **Estado actualizado el 10 de diciembre:** instalación 1.1.3 guiada y confirmada el 9 de diciembre: respaldo, restauración aislada, instalación y verificación de servicio, HTTP/Nginx, imágenes y conteos; el usuario confirmó el resultado. Preservar los cambios locales de arranque realizados por Codex en Windows.
 
 
 ## 1.1.2 — paquete preparado (9 de diciembre de 2026)

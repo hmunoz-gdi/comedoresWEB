@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 namespace Comedores.Web.Pages;
 [ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-public class UsersModel(UserManager<IdentityUser> users,AppDb db,ILogger<UsersModel> logger):PageModel {
+public class UsersModel(UserManager<IdentityUser> users,RoleManager<IdentityRole> roles,AppDb db,ILogger<UsersModel> logger):PageModel {
  [BindProperty(SupportsGet=true)] public string? SelectedUser{get;set;}
  public bool CanResetPasswords=>User.IsInRole(AccessProfiles.Admin)&&string.Equals(User.Identity?.Name,AccessProfiles.AdministrationUserName,StringComparison.OrdinalIgnoreCase);
  public bool ExistingSelected{get;set;}
@@ -29,7 +29,7 @@ public class UsersModel(UserManager<IdentityUser> users,AppDb db,ILogger<UsersMo
    if(!string.IsNullOrWhiteSpace(SelectedUser)&&string.Equals(users.NormalizeName(SelectedUser),account.NormalizedUserName,StringComparison.Ordinal)) {
     var roles=await users.GetRolesAsync(account);
     Username=account.UserName??"";ExistingSelected=true;SelectedAdministrator=roles.Contains(AccessProfiles.Admin);SelectedLocked=await users.IsLockedOutAsync(account);
-    Profile=SelectedAdministrator?"":roles.FirstOrDefault(r=>r==AccessProfiles.Coordinator||r==AccessProfiles.Catalog||r==AccessProfiles.Operator)??"";
+    Profile=SelectedAdministrator?"":roles.FirstOrDefault(r=>r==AccessProfiles.Coordinator||r==AccessProfiles.Catalog||r==AccessProfiles.Operator||r==AccessProfiles.HumanResources)??"";
     RoomId=int.TryParse(claim,out var roomId)?roomId:null;
    }
   }
@@ -76,9 +76,10 @@ public class UsersModel(UserManager<IdentityUser> users,AppDb db,ILogger<UsersMo
   Message="Cuenta desbloqueada. El usuario puede iniciar sesión con su contraseña habitual.";return RedirectToPage();
  }
  public async Task<IActionResult> OnPostAsync(string operation){
-  if(!ModelState.IsValid||!new[]{AccessProfiles.Operator,AccessProfiles.Catalog,AccessProfiles.Coordinator}.Contains(Profile)){Message="Indica usuario y un perfil válido.";return RedirectToPage();}
+  if(!ModelState.IsValid||!new[]{AccessProfiles.Operator,AccessProfiles.Catalog,AccessProfiles.Coordinator,AccessProfiles.HumanResources}.Contains(Profile)){Message="Indica usuario y un perfil válido.";return RedirectToPage();}
   if(Profile==AccessProfiles.Operator&&(RoomId==null||!await db.DiningRooms.AnyAsync(r=>r.Id==RoomId))){Message="Selecciona el comedor del operador.";return RedirectToPage();}
   await using var tx=await db.Database.BeginTransactionAsync();
+  if(Profile!=AccessProfiles.Operator)RoomId=null;
   var normalized=users.NormalizeName(Username.Trim());
   await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({normalized}))");
   var account=await users.FindByNameAsync(Username.Trim());
@@ -91,7 +92,15 @@ public class UsersModel(UserManager<IdentityUser> users,AppDb db,ILogger<UsersMo
    if(account==null){Message="El usuario no existe.";return RedirectToPage();}
    if(await users.IsInRoleAsync(account,AccessProfiles.Admin)){Message="La cuenta administradora se conserva para gestionar el sistema. Usa cuentas operativas separadas.";return RedirectToPage();}
   }else return BadRequest();
-  // Sólo se admiten los tres perfiles operativos desde este formulario.
+  // Alta del nuevo rol sólo cuando Administración lo asigna; no se inicializa producción.
+  if(Profile==AccessProfiles.HumanResources) {
+   await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({"sicom:role:"+AccessProfiles.HumanResources}))");
+   if(!await roles.RoleExistsAsync(Profile)) {
+    var createdRole=await roles.CreateAsync(new IdentityRole(Profile));
+    if(!createdRole.Succeeded){Message="No fue posible crear el perfil Recursos Humanos. No se guardaron cambios.";return RedirectToPage();}
+   }
+  }
+  // Se asigna un solo perfil y se retiran las asignaciones anteriores.
   var previous=await users.GetRolesAsync(account!);
   var removed=await users.RemoveFromRolesAsync(account!,previous);
   var added=removed.Succeeded?await users.AddToRoleAsync(account!,Profile):removed;

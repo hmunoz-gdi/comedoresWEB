@@ -35,7 +35,7 @@ public class ReportsModel(AppDb db, MealService meals):PageModel {
  }
  public async Task OnGetAsync() {
   Rooms=await db.DiningRooms.OrderBy(x=>x.Name).ToListAsync();
-  if(!AccessProfiles.ManageConsumptions(User)) {
+  if(!AccessProfiles.AllRoomReports(User)) {
    var terminal=await meals.Terminal(meals.ResolveIp(HttpContext.Connection.RemoteIpAddress));
    if(terminal==null||AccessProfiles.OperatorRoom(User)!=terminal.DiningRoomId){Rooms=[];ModelState.AddModelError("","Equipo sin comedor autorizado para consultar reportes.");return;}
    Rooms=Rooms.Where(r=>r.Id==terminal.DiningRoomId).ToList();

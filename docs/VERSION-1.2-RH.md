@@ -21,3 +21,12 @@ Producción no ejecuta inicialización automática de esquema, roles o datos. En
 Usar una carpeta de entrega nueva para 1.2.0. Conservar la versión 1.1.3 instalada y su recuperación como reversión; no reutilizar rutas de trabajo ni el respaldo del día anterior como único respaldo. Preparar transferencia y verificaciones mientras el servicio sigue activo. Pausar captura sólo para detener, respaldar, comprobar la restauración, instalar y verificar.
 
 Mantener `/etc/comedores`, el enlace de configuración privada, `/var/lib/comedores`, fotos, IP reales, propietarios y permisos. PostgreSQL de producción: 17, puerto 5433, base comedores. No importar bases locales ni ejecutar inicialización. El paquete y su SHA256 no acreditan instalación: registrar evidencia de cada paso.
+
+## Descargas verificadas
+
+- [Parche local selectivo](https://raw.githubusercontent.com/hmunoz-gdi/comedoresWEB/185133cd6fbfab9d992eca2cfa8b4814d09f9fe9/scripts/actualizar-v1.2.0-windows.ps1)
+- [Paquete Linux 1.2.0](https://raw.githubusercontent.com/hmunoz-gdi/comedoresWEB/c73373458a7c25f832a4e96fe4a7f6ac0603b3e9/paquetes/sicom-1.2.0/sicom-linux-1.2.0.tar.gz)
+- SHA256 TAR: `775ecb4d557ca49da3ea8152414b16c85d07861e402c3de74a74f612c79c56c4`.
+- [Manifiesto y verificación](https://github.com/hmunoz-gdi/comedoresWEB/tree/c73373458a7c25f832a4e96fe4a7f6ac0603b3e9/paquetes/sicom-1.2.0).
+
+La publicación conserva una advertencia NU1902 de Identity sobre procesamiento de passkeys. SICOM utiliza contraseña y no expone un flujo de passkeys. No se cambia ni se declara actualizada la plataforma .NET del servidor en esta entrega.

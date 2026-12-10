@@ -6,7 +6,9 @@
 - **Estado previo confirmado:** 1.1.3 instalada en producción el 9 de diciembre, servicio/HTTP/Nginx/imágenes/conteos comprobados y confirmación del usuario. Respaldo restaurado en clúster independiente antes de instalar.
 - **Resultado:** rol RecursosHumanos con reportes globales y sin captura/cancelación/catálogo/administración/auditoría/comentarios. Alta del rol desde Usuarios al asignarlo; producción sin inicialización de esquema ni semillas.
 - **Verificación:** compilación sin errores/advertencias; prueba aislada en Production con rol inicialmente ausente, alta administrativa, tres comedores, filtros, XLSX/PDF, rechazo GET/POST y cancelación, Coordinación y revocación de sesión al cambiar perfil. Regresión integral de servicios y 12 verificaciones del libro correctas. Parche PowerShell probado en copias temporales, con preservación, repetición y bloqueo de conflictos.
-- **Estado:** código verificado; preparando paquete Linux. Sin integración en Windows ni despliegue 1.2.0 en producción.
+- **Entrega:** código `185133c`, etiqueta `v1.2.0`; paquete Linux 57 archivos en rama `entregas/sicom-1.2.0`, commit `c733734`. Descarga pública completa contrastada con SHA256 `775ecb4d557ca49da3ea8152414b16c85d07861e402c3de74a74f612c79c56c4`. La prueba integral también pasó sobre ese binario publicado en modo Production con base temporal.
+- **Aviso existente de dependencias:** NU1902, GHSA-47j5-f64q-w7xc, procesamiento de passkeys de Identity; SICOM implementa inicio con contraseña, sin flujo de passkeys. No se actualizó la plataforma ni se silenció la advertencia en esta entrega. Revisión de mantenimiento pendiente.
+- **Estado:** paquete y parche preparados y verificados. Sin integración en Windows ni despliegue 1.2.0 en producción.
 
 ## 1.1.3 — formato institucional de reportes (9 de diciembre de 2026)
 
